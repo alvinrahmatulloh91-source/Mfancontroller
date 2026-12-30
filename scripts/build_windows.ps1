@@ -28,4 +28,10 @@ if (Test-Path $dist) { Remove-Item $dist -Recurse -Force }
 New-Item -ItemType Directory $dist | Out-Null
 Copy-Item (Join-Path $root "$BuildDir\mcontrolcenter.exe") (Join-Path $dist 'MFancontroller.exe')
 & (Join-Path $QtPath 'bin\windeployqt.exe') --release (Join-Path $dist 'MFancontroller.exe')
+# windeployqt copies the OpenSSL TLS backend plugin but not OpenSSL itself;
+# without these two DLLs startup fails with "libcrypto-3-x64.dll was not found".
+foreach ($dll in 'libcrypto-3-x64.dll', 'libssl-3-x64.dll') {
+    $src = Join-Path $QtPath "bin\$dll"
+    if (Test-Path $src) { Copy-Item $src $dist }
+}
 Write-Host "Done: $dist\MFancontroller.exe"

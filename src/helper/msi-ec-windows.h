@@ -3,6 +3,7 @@
 
 #include <QObject>
 #include <QString>
+#include <QByteArray>
 
 // In-process Windows backend replacing the Linux D-Bus /msi-ec interface.
 // Battery capacity/status use the real Win32 API (GetSystemPowerStatus).
@@ -10,6 +11,7 @@
 // return stateful placeholders, because writing to the MSI EC on Windows
 // requires a signed kernel driver / IO-port driver, which does not exist yet.
 // Setters store the value so the UI reflects the user's choice.
+// EC dump loading is supported for per-laptop model-specific initial values.
 class MsiEcWindowsTransport : public QObject {
     Q_OBJECT
 public:
@@ -61,6 +63,19 @@ public:
     [[nodiscard]] int getKeyboardBacklightBrightness() const;
     void setKeyboardBacklightBrightness(int value);
 
+    // Load a 256-byte EC space dump from a binary file.
+    // Returns true if the dump was loaded successfully.
+    bool loadECDump(const QString &filePath);
+
+    // Save the currently loaded EC dump to a file path (for debugging).
+    bool saveECDump(const QString &filePath) const;
+
+    // Read a byte from the EC dump at the given address (0-255), or -1 if not available
+    int getECValue(int address) const;
+
+    // Apply placeholders from loaded EC dump to internal state
+    void applyECDumpPlaceholders();
+
 private:
     bool webcam = false;
     bool webcamBlock = false;
@@ -72,6 +87,8 @@ private:
     int batteryStartThreshold = 80;
     int batteryEndThreshold = 100;
     int keyboardBrightness = 2;
+    // 256-byte EC space dump loaded from file (model-specific initial values)
+    QByteArray ecDump;
 };
 
 #endif // MSI_EC_WINDOWS_H

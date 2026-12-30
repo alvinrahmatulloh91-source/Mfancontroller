@@ -37,3 +37,4 @@
 /dist/
 /scripts/*.tar.gz
 /scripts/MControlCenter-*-bin/
+/driver/build/

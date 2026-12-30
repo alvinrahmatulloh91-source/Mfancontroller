@@ -26,6 +26,8 @@
 
 #ifndef Q_OS_WINDOWS
 #include <QDBusReply>
+#else
+#include "helper/msi-ec-windows.h"
 #endif
 
 #define EC_SPACE_SIZE 256
@@ -46,7 +48,8 @@ Helper::Helper() {
 
 bool Helper::isEcSysModuleLoaded() {
 #ifdef Q_OS_WINDOWS
-    return false;
+    // On Windows the "ec_sys equivalent" is the MsiEcDrv kernel driver.
+    return msiEcDriverPresent();
 #else
     if (iface && QDBusReply<bool> reply = iface->call("isEcSysModuleLoaded"); reply.isValid())
         return reply.value();
@@ -57,7 +60,9 @@ bool Helper::isEcSysModuleLoaded() {
 
 bool Helper::loadEcSysModule() {
 #ifdef Q_OS_WINDOWS
-    return false;
+    // The driver is a Windows service installed by driver\install.ps1;
+    // from here we can only report whether it is available.
+    return msiEcDriverPresent();
 #else
     if (iface && QDBusReply<bool> reply = iface->call("loadEcSysModule"); reply.isValid())
         return reply.value();
@@ -70,7 +75,8 @@ bool Helper::updateData() {
 #ifdef Q_OS_WINDOWS
     if (ecData.size() != EC_SPACE_SIZE)
         ecData = QByteArray(EC_SPACE_SIZE, '\0');
-    return true;
+    // Refresh the raw EC cache (256 bytes) through MsiEcDrv.
+    return msiEcReadBlock(0, reinterpret_cast<unsigned char *>(ecData.data()), EC_SPACE_SIZE);
 #else
     if (iface && QDBusReply<QByteArray> reply = iface->call("getData"); reply.isValid() &&
                                                                reply.value().size() == EC_SPACE_SIZE) {
@@ -84,6 +90,8 @@ bool Helper::updateData() {
 
 void Helper::updateDataAsync() {
 #ifdef Q_OS_WINDOWS
+    // No D-Bus: read synchronously (one block IOCTL) on the caller thread.
+    updateData();
     return;
 #else
     QDBusPendingCall async = iface->asyncCall("getData");
@@ -127,7 +135,8 @@ void Helper::putValue(int address, int value) {
     if (getValue(address) == value)
         return;
 #ifdef Q_OS_WINDOWS
-    if (address >= 0 && address < ecData.size())
+    if (msiEcWriteByte(address, static_cast<unsigned char>(value)) &&
+        address >= 0 && address < ecData.size())
         ecData[address] = static_cast<char>(value);
 #else
     if (iface) {

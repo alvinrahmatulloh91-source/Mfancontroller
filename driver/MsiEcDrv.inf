@@ -1,0 +1,48 @@
+; MsiEcDrv.inf - root-enumerated legacy kernel driver used by MControlCenter
+; on Windows to access the MSI Embedded Controller. Built and test-signed
+; by driver\build.ps1 / driver\install.ps1 (see install.ps1 header).
+
+[Version]
+Signature="$WINDOWS NT$"
+Class=System
+ClassGuid={4d36e97d-e325-11ce-bfc1-08002be10318}
+Provider=%Provider%
+CatalogFile=MsiEcDrv.cat
+DriverVer=12/30/2026,1.0.0.0
+PnpLockdown=1
+
+[Manufacturer]
+%Mfg%=Models,NTamd64.10.0...22000
+
+[Models.NTamd64.10.0...22000]
+%DeviceDesc%=Install,Root\MsiEcDrv
+
+[SourceDisksNames.amd64]
+1=%DiskDesc%
+
+[SourceDisksFiles]
+MsiEcDrv.sys=1
+
+[DestinationDirs]
+DefaultDestDir=12
+
+[Install]
+CopyFiles=DriverFiles
+AddService=MsiEcDrv,0x00000002,ServiceInstall
+
+[DriverFiles]
+MsiEcDrv.sys
+
+[ServiceInstall]
+DisplayName=%ServiceDesc%
+ServiceType=1
+StartType=3
+ErrorControl=1
+ServiceBinary=%12%\MsiEcDrv.sys
+
+[Strings]
+Provider="MControlCenter"
+Mfg="MControlCenter"
+DeviceDesc="MSI EC Driver (MControlCenter)"
+ServiceDesc="MSI EC Driver"
+DiskDesc="MControlCenter driver disk"

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.25)
 
-project(MControlCenter VERSION 0.5.2 LANGUAGES CXX)
+project(MControlCenter VERSION 0.5.3 LANGUAGES CXX)
 
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTOMOC ON)
@@ -69,6 +69,8 @@ if(WIN32)
         src/helper/msi-ec-windows.cpp
         src/helper/msi-ec-windows.h
     )
+    target_include_directories(mcontrolcenter PRIVATE driver)
+    target_link_libraries(mcontrolcenter PRIVATE powrprof)
     set_property(TARGET mcontrolcenter PROPERTY WIN32_EXECUTABLE ON)
 else()
     add_subdirectory(src/helper ${CMAKE_BINARY_DIR}/helper)

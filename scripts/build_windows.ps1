@@ -34,4 +34,17 @@ foreach ($dll in 'libcrypto-3-x64.dll', 'libssl-3-x64.dll') {
     $src = Join-Path $QtPath "bin\$dll"
     if (Test-Path $src) { Copy-Item $src $dist }
 }
+# Include the Windows EC driver installer beside the app when the driver has
+# already been built. The driver itself is intentionally not bundled into the
+# executable; install.ps1 performs signing/install with explicit admin consent.
+$driverDist = Join-Path $dist 'driver'
+if (Test-Path (Join-Path $root 'driver\build\MsiEcDrv.sys')) {
+    New-Item -ItemType Directory -Force $driverDist | Out-Null
+    Copy-Item (Join-Path $root 'driver\build\MsiEcDrv.sys') $driverDist
+    Copy-Item (Join-Path $root 'driver\MsiEcDrv.inf') $driverDist
+    Copy-Item (Join-Path $root 'driver\install.ps1') $driverDist
+    Copy-Item (Join-Path $root 'driver\build.ps1') $driverDist
+    Copy-Item (Join-Path $root 'driver\MsiEcDrv.c') $driverDist
+    Copy-Item (Join-Path $root 'driver\msiec_ioctl.h') $driverDist
+}
 Write-Host "Done: $dist\MFancontroller.exe"

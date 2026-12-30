@@ -20,13 +20,21 @@
 #ifndef Q_OS_WINDOWS
 #include <QDBusInterface>
 #include <qdbusconnectioninterface.h>
+#else
+#include <windows.h>
+#include <powrprof.h>
+// rpc.h (pulled in by windows.h) macro-expands the identifier "interface",
+// which is a parameter name in this file.
+#undef interface
 #endif
 
 PowerMonitor::PowerMonitor() = default;
 
 bool PowerMonitor::connectToUpower() {
 #ifdef Q_OS_WINDOWS
-    return false;
+    // No UPower on Windows; charger state is polled in queryChargerState().
+    isUPowerConnected = true;
+    return true;
 #else
     if(isUPowerConnected) {
         return true;
@@ -68,7 +76,12 @@ void PowerMonitor::disconnectFromUpower() {
 }
 
 void PowerMonitor::queryChargerState() {
-#ifndef Q_OS_WINDOWS
+#ifdef Q_OS_WINDOWS
+    SYSTEM_POWER_STATUS status{};
+    if (GetSystemPowerStatus(&status)) {
+        emit currentChargerState(status.ACLineStatus != 0);
+    }
+#else
     if (isUPowerConnected) {
         QDBusInterface iface(
             "org.freedesktop.UPower",
@@ -133,7 +146,9 @@ bool PowerMonitor::parseChargerState(uint state) const {
 
 bool PowerMonitor::connectToPowerProfiles() {
 #ifdef Q_OS_WINDOWS
-    return false;
+    // Polled in queryPowerProfile() through the active power scheme.
+    isPowerProfileConnected = true;
+    return true;
 #else
     if (isPowerProfileConnected) {
         return true;
@@ -176,7 +191,27 @@ void PowerMonitor::disconnectFromPowerProfiles() {
 }
 
 void PowerMonitor::queryPowerProfile() {
-#ifndef Q_OS_WINDOWS
+#ifdef Q_OS_WINDOWS
+    static const GUID GUID_SCHEME_PERFORMANCE = {
+        0x8c5e7fda, 0x7470, 0x4aab, {0xb6, 0xa7, 0x29, 0xd2, 0x57, 0x63, 0x0d, 0xdd}};
+    static const GUID GUID_SCHEME_BALANCED = {
+        0x381b4222, 0xf694, 0x41f0, {0x96, 0x85, 0xff, 0x5b, 0xb2, 0x60, 0xdf, 0x2e}};
+    static const GUID GUID_SCHEME_POWERSAVER = {
+        0xa1841308, 0x3541, 0x4fab, {0xbc, 0x81, 0xf7, 0x15, 0x56, 0xf2, 0x0b, 0x4a}};
+    GUID *scheme = nullptr;
+    if (PowerGetActiveScheme(nullptr, &scheme) == ERROR_SUCCESS && scheme != nullptr) {
+        PowerProfile profile = PowerProfile::Unknown;
+        if (IsEqualGUID(*scheme, GUID_SCHEME_PERFORMANCE)) {
+            profile = PowerProfile::Performance;
+        } else if (IsEqualGUID(*scheme, GUID_SCHEME_BALANCED)) {
+            profile = PowerProfile::Balanced;
+        } else if (IsEqualGUID(*scheme, GUID_SCHEME_POWERSAVER)) {
+            profile = PowerProfile::PowerSaver;
+        }
+        LocalFree(scheme);
+        emit currentPowerProfile(profile);
+    }
+#else
     if (isPowerProfileConnected) {
         QDBusInterface iface(
             "net.hadess.PowerProfiles",

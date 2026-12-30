@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+## [0.5.3-windows-preview2] 2026-12-30
+- Added a Windows EC kernel driver backend for the GF63/GF65 Thin 16R3 family.
+- Replaced Windows temperature/fan placeholders with live EC reads.
+- Added real Windows fan mode, cooler boost, webcam, Fn/Win swap, battery
+  threshold, keyboard backlight, and power-profile integration.
+- Bundled the driver installer and build scripts with the Windows package.
+- Fixed driver reinstall/update so the newest signed driver is copied before
+  the service starts.
+
 ## [0.4.1] 2023-08-09
 - Fixed UI lags when resizing the window (issue https://github.com/dmitry-s93/MControlCenter/issues/97)
 - Updated Norwegian Bokmål (Thanks [msigurdsen](https://github.com/msigurdsen))

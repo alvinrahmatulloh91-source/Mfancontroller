@@ -190,17 +190,15 @@ bool MsiEcHelper::hasShiftMode() const {
 
 QList<shift_mode> MsiEcHelper::getAvailableShiftModes() const {
 #ifdef Q_OS_WINDOWS
+    QStringList modesStr;
     if (transport) {
-        // Return default modes
-        QList<shift_mode> modes;
-        modes.append(shift_mode::eco_mode);
-        modes.append(shift_mode::comfort_mode);
-        modes.append(shift_mode::sport_mode);
-        modes.append(shift_mode::turbo_mode);
-        return modes;
+        modesStr = transport->getAvailableShiftModes();
+    } else {
+        modesStr = QStringList{getValue<QString>("getAvailableShiftModes", "")};
     }
-#endif
+#else
     QList<QString> modesStr = getValue<QString>("getAvailableShiftModes", "").split("\n");
+#endif
     QList<shift_mode> shiftModes;
     for (QString mode : modesStr) {
         if(mode == "eco")
@@ -217,11 +215,15 @@ QList<shift_mode> MsiEcHelper::getAvailableShiftModes() const {
 
 shift_mode MsiEcHelper::getShiftMode() const {
 #ifdef Q_OS_WINDOWS
+    QString mode;
     if (transport) {
-        return shift_mode::eco_mode; // default
+        mode = transport->getShiftMode();
+    } else {
+        mode = getValue<QString>("getShiftMode", "");
     }
-#endif
+#else
     QString mode = getValue<QString>("getShiftMode", "");
+#endif
     if(mode == "eco")
         return shift_mode::eco_mode;
     else if (mode == "comfort")
@@ -321,16 +323,15 @@ bool MsiEcHelper::hasFanMode() const {
 
 QList<fan_mode> MsiEcHelper::getAvailableFanModes() const {
 #ifdef Q_OS_WINDOWS
+    QStringList modesStr;
     if (transport) {
-        QList<fan_mode> modes;
-        modes.append(fan_mode::auto_fan_mode);
-        modes.append(fan_mode::silent_fan_mode);
-        modes.append(fan_mode::basic_fan_mode);
-        modes.append(fan_mode::advanced_fan_mode);
-        return modes;
+        modesStr = transport->getAvailableFanModes();
+    } else {
+        modesStr = QStringList{getValue<QString>("getAvailableFanModes", "")};
     }
-#endif
+#else
     QList<QString> modesStr = getValue<QString>("getAvailableFanModes", "").split("\n");
+#endif
     QList<fan_mode> fanModes;
     for (QString mode : modesStr) {
         if(mode == "auto")
@@ -347,11 +348,15 @@ QList<fan_mode> MsiEcHelper::getAvailableFanModes() const {
 
 fan_mode MsiEcHelper::getFanMode() const {
 #ifdef Q_OS_WINDOWS
+    QString mode;
     if (transport) {
-        return fan_mode::auto_fan_mode; // default
+        mode = transport->getFanMode();
+    } else {
+        mode = getValue<QString>("getFanMode", "");
     }
-#endif
+#else
     QString mode = getValue<QString>("getFanMode", "");
+#endif
     if (mode == "auto")
         return fan_mode::auto_fan_mode;
     else if (mode == "silent")
@@ -413,8 +418,7 @@ void MsiEcHelper::setFanMode(fan_mode mode) const {
 QString MsiEcHelper::getFWVersion() const {
 #ifdef Q_OS_WINDOWS
     if (transport) {
-        // Call via TCP - for now return empty
-        return "";
+        return transport->getFWVersion();
     }
 #endif
     return getValue<QString>("getFWVersion", "");
@@ -425,7 +429,7 @@ QString MsiEcHelper::getFWVersion() const {
 QString MsiEcHelper::getFWReleaseDate() const {
 #ifdef Q_OS_WINDOWS
     if (transport) {
-        return "";
+        return transport->getFWReleaseDate();
     }
 #endif
     return getValue<QString>("getFWReleaseDate", "");
@@ -465,8 +469,7 @@ bool MsiEcHelper::hasCPURealtimeFanSpeed() const {
 int MsiEcHelper::getCPURealtimeFanSpeed() const {
 #ifdef Q_OS_WINDOWS
     if (transport) {
-        // Return placeholder fan speed
-        return 30; // 30% placeholder
+        return transport->getCPURealtimeFanSpeed();
     }
 #endif
     return getValue<int>("getCPURealtimeFanSpeed", -1);
@@ -485,8 +488,7 @@ bool MsiEcHelper::hasCPUBasicFanSpeed() const {
 int MsiEcHelper::getCPUBasicFanSpeed() const {
 #ifdef Q_OS_WINDOWS
     if (transport) {
-        // Return placeholder basic fan speed
-        return 50; // 50% placeholder
+        return transport->getCPUBasicFanSpeed();
     }
 #endif
     return getValue<int>("getCPUBasicFanSpeed", -1);
@@ -560,8 +562,7 @@ bool MsiEcHelper::hasBatteryStartThreshold() const {
 int MsiEcHelper::getBatteryStartThreshold() const {
 #ifdef Q_OS_WINDOWS
     if (transport) {
-        // Return placeholder start threshold
-        return 80; // 80% placeholder
+        return transport->getBatteryStartThreshold();
     }
 #endif
     return getValue<int>("getBatteryStartThreshold", -1);
@@ -589,8 +590,7 @@ bool MsiEcHelper::hasBatteryEndThreshold() const {
 int MsiEcHelper::getBatteryEndThreshold() const {
 #ifdef Q_OS_WINDOWS
     if (transport) {
-        // Return placeholder end threshold
-        return 100; // 100% placeholder
+        return transport->getBatteryEndThreshold();
     }
 #endif
     return getValue<int>("getBatteryEndThreshold", -1);
@@ -658,8 +658,7 @@ bool MsiEcHelper::hasKeyboardBacklightBrightness() const {
 int MsiEcHelper::getKeyboardBacklightBrightness() const {
 #ifdef Q_OS_WINDOWS
     if (transport) {
-        // Return placeholder brightness level (0-3)
-        return 2; // level 2 placeholder
+        return transport->getKeyboardBacklightBrightness();
     }
 #endif
     return getValue<int>("getKeyboardBacklightBrightness", -1);

@@ -19,9 +19,12 @@
 #include "mainwindow.h"
 #include <QApplication>
 #include <QTranslator>
+#ifndef Q_OS_WINDOWS
 #include <QDBusConnectionInterface>
+#endif
 
 int main(int argc, char *argv[]) {
+#ifndef Q_OS_WINDOWS
     const QString serviceName = "io.github.dmitry_s93.MControlCenter";
 
     if (QDBusConnection::sessionBus().interface()->isServiceRegistered(serviceName)) {
@@ -33,6 +36,7 @@ int main(int argc, char *argv[]) {
         fprintf(stderr, "Failed to register D-Bus service\n");
         return 1;
     }
+#endif
 
     QApplication a(argc, argv);
 
@@ -47,6 +51,9 @@ int main(int argc, char *argv[]) {
     }
 
     MainWindow w;
+#ifdef Q_OS_WINDOWS
+    w.show();
+#endif
 
     return QApplication::exec();
 }

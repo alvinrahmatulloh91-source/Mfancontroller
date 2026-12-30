@@ -2,71 +2,76 @@
 #define MSI_EC_WINDOWS_H
 
 #include <QObject>
-#include <QTcpServer>
-#include <QTcpSocket>
-#include <QJsonDocument>
-#include <QJsonObject>
+#include <QString>
 
-/**
- * Windows-compatible transport layer replacing QDBusInterface.
- * Communicates with an EC via TCP socket instead of D-Bus.
- * Mimics the org.beardooverflow.msi_ec D-Bus interface methods.
- */
+// In-process Windows backend replacing the Linux D-Bus /msi-ec interface.
+// Battery capacity/status use the real Win32 API (GetSystemPowerStatus).
+// EC-only values (temperatures, fan speeds, thresholds, backlight) currently
+// return stateful placeholders, because writing to the MSI EC on Windows
+// requires a signed kernel driver / IO-port driver, which does not exist yet.
+// Setters store the value so the UI reflects the user's choice.
 class MsiEcWindowsTransport : public QObject {
     Q_OBJECT
 public:
     explicit MsiEcWindowsTransport(QObject *parent = nullptr);
-    ~MsiEcWindowsTransport();
 
-    // Q_INVOKABLE methods that mimic the D-Bus interface
-    Q_INVOKABLE bool isMsiEcModuleLoaded() const;
-    Q_INVOKABLE bool hasWebcam() const;
-    Q_INVOKABLE bool getWebcam() const;
-    Q_INVOKABLE void setWebcam(bool enable);
-    Q_INVOKABLE bool hasCoolerBoost() const;
-    Q_INVOKABLE bool getCoolerBoost() const;
-    Q_INVOKABLE void setCoolerBoost(bool enable);
-    Q_INVOKABLE bool hasFanMode() const;
-    Q_INVOKABLE QString getAvailableFanModes() const;
-    Q_INVOKABLE QString getFanMode() const;
-    Q_INVOKABLE void setFanMode(const QString &mode);
-    Q_INVOKABLE bool hasSuperBattery() const;
-    Q_INVOKABLE bool getSuperBattery() const;
-    Q_INVOKABLE void setSuperBattery(bool enable);
-    Q_INVOKABLE bool hasCPURealtimeTemperature() const;
-    Q_INVOKABLE int getCPURealtimeTemperature() const;
-    Q_INVOKABLE bool hasCPURealtimeFanSpeed() const;
-    Q_INVOKABLE int getCPURealtimeFanSpeed() const;
-    Q_INVOKABLE bool hasGPURealtimeTemperature() const;
-    Q_INVOKABLE int getGPURealtimeTemperature() const;
-    Q_INVOKABLE bool hasGPURealtimeFanSpeed() const;
-    Q_INVOKABLE int getGPURealtimeFanSpeed() const;
-    Q_INVOKABLE bool hasBatteryStartThreshold() const;
-    Q_INVOKABLE int getBatteryStartThreshold() const;
-    Q_INVOKABLE void setBatteryStartThreshold(int value);
-    Q_INVOKABLE bool hasBatteryEndThreshold() const;
-    Q_INVOKABLE int getBatteryEndThreshold() const;
-    Q_INVOKABLE void setBatteryEndThreshold(int value);
-    Q_INVOKABLE bool hasBatteryCapacity() const;
-    Q_INVOKABLE int getBatteryCapacity() const;
-    Q_INVOKABLE bool hasBatteryStatus() const;
-    Q_INVOKABLE QString getBatteryStatus() const;
-    Q_INVOKABLE bool hasKeyboardBacklightBrightness() const;
-    Q_INVOKABLE int getKeyboardBacklightBrightness() const;
-    Q_INVOKABLE void setKeyboardBacklightBrightness(int value);
-
-signals:
-    void connected();
-    void disconnected();
-    void errorOccurred(QString message);
-    Q_SLOT void onNewConnection();
-    Q_SLOT void onReadyRead();
+    [[nodiscard]] bool isMsiEcModuleLoaded() const;
+    [[nodiscard]] bool hasWebcam() const;
+    [[nodiscard]] bool getWebcam() const;
+    void setWebcam(bool enable);
+    [[nodiscard]] bool hasWebcamBlock() const;
+    [[nodiscard]] bool getWebcamBlock() const;
+    void setWebcamBlock(bool enable);
+    [[nodiscard]] bool hasFnWinSwap() const;
+    [[nodiscard]] bool getFnWinSwap() const;
+    void setFnWinSwap(bool swap);
+    [[nodiscard]] bool hasCoolerBoost() const;
+    [[nodiscard]] bool getCoolerBoost() const;
+    void setCoolerBoost(bool enable);
+    [[nodiscard]] bool hasShiftMode() const;
+    void setShiftMode(const QString &mode);
+    [[nodiscard]] bool hasSuperBattery() const;
+    [[nodiscard]] bool getSuperBattery() const;
+    void setSuperBattery(bool enable);
+    [[nodiscard]] bool hasFanMode() const;
+    [[nodiscard]] QString getFanMode() const;
+    void setFanMode(const QString &mode);
+    [[nodiscard]] bool hasCPURealtimeTemperature() const;
+    [[nodiscard]] int getCPURealtimeTemperature() const;
+    [[nodiscard]] bool hasCPURealtimeFanSpeed() const;
+    [[nodiscard]] int getCPURealtimeFanSpeed() const;
+    [[nodiscard]] bool hasCPUBasicFanSpeed() const;
+    [[nodiscard]] int getCPUBasicFanSpeed() const;
+    void setCPUBasicFanSpeed(int value);
+    [[nodiscard]] bool hasGPURealtimeTemperature() const;
+    [[nodiscard]] int getGPURealtimeTemperature() const;
+    [[nodiscard]] bool hasGPURealtimeFanSpeed() const;
+    [[nodiscard]] int getGPURealtimeFanSpeed() const;
+    [[nodiscard]] bool hasBatteryStartThreshold() const;
+    [[nodiscard]] int getBatteryStartThreshold() const;
+    void setBatteryStartThreshold(int value);
+    [[nodiscard]] bool hasBatteryEndThreshold() const;
+    [[nodiscard]] int getBatteryEndThreshold() const;
+    void setBatteryEndThreshold(int value);
+    [[nodiscard]] bool hasBatteryCapacity() const;
+    [[nodiscard]] int getBatteryCapacity() const;
+    [[nodiscard]] bool hasBatteryStatus() const;
+    [[nodiscard]] QString getBatteryStatus() const;
+    [[nodiscard]] bool hasKeyboardBacklightBrightness() const;
+    [[nodiscard]] int getKeyboardBacklightBrightness() const;
+    void setKeyboardBacklightBrightness(int value);
 
 private:
-    QTcpServer *tcpServer;
-    QTcpSocket *clientSocket;
-    void processRequest(const QJsonDocument &request);
-    QJsonDocument createResponse(const QString &method, const QJsonValue &result, bool success);
+    bool webcam = false;
+    bool webcamBlock = false;
+    bool fnWinSwap = false;
+    bool coolerBoost = false;
+    bool superBattery = false;
+    QString fanMode = QStringLiteral("auto");
+    int cpuBasicFanSpeed = 50;
+    int batteryStartThreshold = 80;
+    int batteryEndThreshold = 100;
+    int keyboardBrightness = 2;
 };
 
 #endif // MSI_EC_WINDOWS_H

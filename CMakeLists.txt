@@ -11,11 +11,11 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
-find_package(Qt6 6.4 REQUIRED COMPONENTS
-    Widgets
-    LinguistTools
-    DBus
-)
+set(QT_COMPONENTS Widgets LinguistTools)
+if(NOT WIN32)
+    list(APPEND QT_COMPONENTS DBus)
+endif()
+find_package(Qt6 6.4 REQUIRED COMPONENTS ${QT_COMPONENTS})
 
 qt_standard_project_setup()
 
@@ -64,11 +64,19 @@ qt_add_translations(mcontrolcenter
         -locations none
 )
 
-add_subdirectory(src/helper ${CMAKE_BINARY_DIR}/helper)
+if(WIN32)
+    target_sources(mcontrolcenter PRIVATE
+        src/helper/msi-ec-windows.cpp
+        src/helper/msi-ec-windows.h
+    )
+    set_property(TARGET mcontrolcenter PROPERTY WIN32_EXECUTABLE ON)
+else()
+    add_subdirectory(src/helper ${CMAKE_BINARY_DIR}/helper)
+endif()
 
 target_link_libraries(mcontrolcenter PRIVATE
     Qt6::Widgets
-    Qt6::DBus
+    $<$<NOT:$<BOOL:${WIN32}>>:Qt6::DBus>
 )
 
 target_compile_definitions(mcontrolcenter PRIVATE

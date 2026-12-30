@@ -20,7 +20,9 @@
 #define HELPER_H
 
 #include <QtCore/QObject>
+#ifndef Q_OS_WINDOWS
 #include <QtDBus/QDBusInterface>
+#endif
 
 using BYTE = unsigned char;
 
@@ -38,11 +40,13 @@ public:
     QByteArray getValues(int startAddress, int size) const;
     void putValue(int address, int value);
     void quit();
-    QDBusInterface *iface;
+#ifndef Q_OS_WINDOWS
+    QDBusInterface *iface = nullptr;
 private:
     void printError(QDBusError const & error) const;
 private slots:
     void callFinishedSlot(QDBusPendingCallWatcher *call);
+#endif
 };
 
 #endif // HELPER_H

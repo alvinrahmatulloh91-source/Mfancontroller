@@ -24,7 +24,9 @@
 #include <QCloseEvent>
 #include <QSystemTrayIcon>
 #include <QtWidgets>
+#ifndef Q_OS_WINDOWS
 #include <QDBusPendingCallWatcher>
+#endif
 
 QT_BEGIN_NAMESPACE
 namespace Ui { class MainWindow; }

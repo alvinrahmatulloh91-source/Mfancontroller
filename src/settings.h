@@ -21,6 +21,8 @@
 
 
 #include <QString>
+#include <QVariant>
+#include <QVector>
 
 class Settings {
 public:

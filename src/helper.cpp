@@ -21,53 +21,79 @@
 #include "mainwindow.h"
 
 #include <QCoreApplication>
-#include <QDBusReply>
 
 #include <cstdio>
+
+#ifndef Q_OS_WINDOWS
+#include <QDBusReply>
+#endif
 
 #define EC_SPACE_SIZE 256
 
 QByteArray ecData;
 
 Helper::Helper() {
+#ifdef Q_OS_WINDOWS
+    ecData = QByteArray(EC_SPACE_SIZE, '\0');
+#else
     if (!QDBusConnection::systemBus().isConnected()) {
         fprintf(stderr, "Cannot connect to the D-Bus system bus");
         return;
     }
     iface = new QDBusInterface(SERVICE_NAME, "/", INTERFACE_NAME, QDBusConnection::systemBus());
+#endif
 }
 
 bool Helper::isEcSysModuleLoaded() {
-    if (QDBusReply<bool> reply = iface->call("isEcSysModuleLoaded"); reply.isValid())
+#ifdef Q_OS_WINDOWS
+    return false;
+#else
+    if (iface && QDBusReply<bool> reply = iface->call("isEcSysModuleLoaded"); reply.isValid())
         return reply.value();
     printError(iface->lastError());
     return false;
+#endif
 }
 
 bool Helper::loadEcSysModule() {
-    if (QDBusReply<bool> reply = iface->call("loadEcSysModule"); reply.isValid())
+#ifdef Q_OS_WINDOWS
+    return false;
+#else
+    if (iface && QDBusReply<bool> reply = iface->call("loadEcSysModule"); reply.isValid())
         return reply.value();
     printError(iface->lastError());
     return false;
+#endif
 }
 
 bool Helper::updateData() {
-    if (QDBusReply<QByteArray> reply = iface->call("getData"); reply.isValid() &&
+#ifdef Q_OS_WINDOWS
+    if (ecData.size() != EC_SPACE_SIZE)
+        ecData = QByteArray(EC_SPACE_SIZE, '\0');
+    return true;
+#else
+    if (iface && QDBusReply<QByteArray> reply = iface->call("getData"); reply.isValid() &&
                                                                reply.value().size() == EC_SPACE_SIZE) {
         ecData = reply.value();
         return true;
     }
     printError(iface->lastError());
     return false;
+#endif
 }
 
 void Helper::updateDataAsync() {
+#ifdef Q_OS_WINDOWS
+    return;
+#else
     QDBusPendingCall async = iface->asyncCall("getData");
     QDBusPendingCallWatcher const *watcher = new QDBusPendingCallWatcher(async, this);
 
     QObject::connect(watcher, SIGNAL(finished(QDBusPendingCallWatcher*)),this, SLOT(callFinishedSlot(QDBusPendingCallWatcher*)));
+#endif
 }
 
+#ifndef Q_OS_WINDOWS
 void Helper::callFinishedSlot(QDBusPendingCallWatcher *call) {
     QDBusPendingReply<QByteArray> reply = *call;
     if (reply.isError()) {
@@ -79,10 +105,13 @@ void Helper::callFinishedSlot(QDBusPendingCallWatcher *call) {
     }
     call->deleteLater();
 }
+#endif
 
 std::optional<int> Helper::getOptionalValue(int address) const {
+    if (address < 0 || address >= ecData.size())
+        return std::nullopt;
     if (!ecData.isEmpty())
-        return (BYTE) ecData[address];
+        return static_cast<BYTE>(ecData[address]);
     return std::nullopt;
 }
 
@@ -97,16 +126,30 @@ QByteArray Helper::getValues(int startAddress, int size) const {
 void Helper::putValue(int address, int value) {
     if (getValue(address) == value)
         return;
-    iface->call("putValue", address, value);
-    printError(iface->lastError());
+#ifdef Q_OS_WINDOWS
+    if (address >= 0 && address < ecData.size())
+        ecData[address] = static_cast<char>(value);
+#else
+    if (iface) {
+        iface->call("putValue", address, value);
+        printError(iface->lastError());
+    }
+#endif
 }
 
 void Helper::quit() {
-    iface->call("quit");
+#ifdef Q_OS_WINDOWS
+    return;
+#else
+    if (iface)
+        iface->call("quit");
     printError(iface->lastError());
+#endif
 }
 
+#ifndef Q_OS_WINDOWS
 void Helper::printError(QDBusError const & error) const {
     if (error.isValid())
         fprintf(stderr, "Call failed: %s\n", qPrintable(error.message()));
 }
+#endif

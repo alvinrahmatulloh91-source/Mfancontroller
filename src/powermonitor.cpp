@@ -17,12 +17,17 @@
  */
 
 #include "powermonitor.h"
+#ifndef Q_OS_WINDOWS
 #include <QDBusInterface>
 #include <qdbusconnectioninterface.h>
+#endif
 
 PowerMonitor::PowerMonitor() = default;
 
 bool PowerMonitor::connectToUpower() {
+#ifdef Q_OS_WINDOWS
+    return false;
+#else
     if(isUPowerConnected) {
         return true;
     }
@@ -43,9 +48,11 @@ bool PowerMonitor::connectToUpower() {
         );
     isUPowerConnected = ok;
     return ok;
+#endif
 }
 
 void PowerMonitor::disconnectFromUpower() {
+#ifndef Q_OS_WINDOWS
     if(isUPowerConnected) {
         QDBusConnection::systemBus().disconnect(
             "org.freedesktop.UPower",
@@ -57,9 +64,11 @@ void PowerMonitor::disconnectFromUpower() {
             );
         isUPowerConnected = false;
     }
+#endif
 }
 
 void PowerMonitor::queryChargerState() {
+#ifndef Q_OS_WINDOWS
     if (isUPowerConnected) {
         QDBusInterface iface(
             "org.freedesktop.UPower",
@@ -80,12 +89,14 @@ void PowerMonitor::queryChargerState() {
 
         emit currentChargerState(connected);
     }
+#endif
 }
 
 void PowerMonitor::onChargerStateChanged(
     const QString &interface,
     const QVariantMap &changedProps,
     const QStringList &invalidatedProps) {
+#ifndef Q_OS_WINDOWS
     Q_UNUSED(invalidatedProps);
 
     if (interface != "org.freedesktop.UPower.Device")
@@ -98,6 +109,11 @@ void PowerMonitor::onChargerStateChanged(
     bool connected = parseChargerState(state);
 
     emit currentChargerState(connected);
+#else
+    Q_UNUSED(interface);
+    Q_UNUSED(changedProps);
+    Q_UNUSED(invalidatedProps);
+#endif
 }
 
 bool PowerMonitor::parseChargerState(uint state) const {
@@ -116,6 +132,9 @@ bool PowerMonitor::parseChargerState(uint state) const {
 }
 
 bool PowerMonitor::connectToPowerProfiles() {
+#ifdef Q_OS_WINDOWS
+    return false;
+#else
     if (isPowerProfileConnected) {
         return true;
     }
@@ -137,9 +156,11 @@ bool PowerMonitor::connectToPowerProfiles() {
 
     isPowerProfileConnected = ok;
     return ok;
+#endif
 }
 
 void PowerMonitor::disconnectFromPowerProfiles() {
+#ifndef Q_OS_WINDOWS
     if (isPowerProfileConnected) {
         QDBusConnection::systemBus().disconnect(
             "net.hadess.PowerProfiles",
@@ -151,9 +172,11 @@ void PowerMonitor::disconnectFromPowerProfiles() {
             );
         isPowerProfileConnected = false;
     }
+#endif
 }
 
 void PowerMonitor::queryPowerProfile() {
+#ifndef Q_OS_WINDOWS
     if (isPowerProfileConnected) {
         QDBusInterface iface(
             "net.hadess.PowerProfiles",
@@ -175,12 +198,14 @@ void PowerMonitor::queryPowerProfile() {
 
         emit currentPowerProfile(profile);
     }
+#endif
 }
 
 void PowerMonitor::onPowerProfileChanged(
     const QString &interface,
     const QVariantMap &changed,
     const QStringList &invalidatedProps) {
+#ifndef Q_OS_WINDOWS
     Q_UNUSED(invalidatedProps);
 
     if (interface != "org.freedesktop.UPower.PowerProfiles")
@@ -194,6 +219,11 @@ void PowerMonitor::onPowerProfileChanged(
     PowerProfile profile = parsePowerProfile(ProfileName);
 
     emit currentPowerProfile(profile);
+#else
+    Q_UNUSED(interface);
+    Q_UNUSED(changed);
+    Q_UNUSED(invalidatedProps);
+#endif
 }
 
 PowerProfile PowerMonitor::parsePowerProfile(const QString &profile) {

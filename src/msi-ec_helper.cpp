@@ -20,10 +20,12 @@
 #include "helper/service.h"
 #include "mainwindow.h"
 
+#ifndef Q_OS_WINDOWS
 #include <QDBusReply>
+#endif
 
 #ifdef Q_OS_WINDOWS
-#include "msi-ec-windows.h"
+#include "helper/msi-ec-windows.h"
 #endif
 
 MsiEcHelper::MsiEcHelper() {
@@ -44,6 +46,14 @@ MsiEcHelper::~MsiEcHelper() {
     delete transport;
 #else
     delete iface;
+#endif
+}
+
+bool MsiEcHelper::isMsiEcModuleLoaded() {
+#ifdef Q_OS_WINDOWS
+    return transport && transport->isMsiEcModuleLoaded();
+#else
+    return getValue<bool>("isMsiEcModuleLoaded", false);
 #endif
 }
 
@@ -436,8 +446,7 @@ bool MsiEcHelper::hasCPURealtimeTemperature() const {
 int MsiEcHelper::getCPURealtimeTemperature() const {
 #ifdef Q_OS_WINDOWS
     if (transport) {
-        // Return placeholder temperature
-        return 45; // 45°C placeholder
+        return transport->getCPURealtimeTemperature();
     }
 #endif
     return getValue<int>("getCPURealtimeTemperature", -1);
@@ -486,8 +495,7 @@ int MsiEcHelper::getCPUBasicFanSpeed() const {
 void MsiEcHelper::setCPUBasicFanSpeed(int value) const {
 #ifdef Q_OS_WINDOWS
     if (transport) {
-        // Set basic fan speed via TCP transport
-        Q_UNUSED(value);
+        transport->setCPUBasicFanSpeed(value); return;
     }
 #endif
     setValue<int>("setCPUBasicFanSpeed", value);
@@ -508,9 +516,10 @@ bool MsiEcHelper::hasGPURealtimeTemperature() const {
 std::optional<int> MsiEcHelper::getGPURealtimeTemperature() const {
 #ifdef Q_OS_WINDOWS
     if (transport) {
-        // Return placeholder GPU temperature
-        return std::optional<int>(55); // 55°C placeholder
+        return std::optional<int>(transport->getGPURealtimeTemperature());
     }
+    return std::nullopt;
+#else
     return getOptionalValue<int>("getGPURealtimeTemperature");
 #endif
 }
@@ -528,9 +537,10 @@ bool MsiEcHelper::hasGPURealtimeFanSpeed() const {
 std::optional<int> MsiEcHelper::getGPURealtimeFanSpeed() const {
 #ifdef Q_OS_WINDOWS
     if (transport) {
-        // Return placeholder GPU fan speed
-        return std::optional<int>(25); // 25% placeholder
+        return std::optional<int>(transport->getGPURealtimeFanSpeed());
     }
+    return std::nullopt;
+#else
     return getOptionalValue<int>("getGPURealtimeFanSpeed");
 #endif
 }
@@ -560,8 +570,7 @@ int MsiEcHelper::getBatteryStartThreshold() const {
 void MsiEcHelper::setBatteryStartThreshold(int value) const {
 #ifdef Q_OS_WINDOWS
     if (transport) {
-        // Set start threshold via TCP transport
-        Q_UNUSED(value);
+        transport->setBatteryStartThreshold(value); return;
     }
 #endif
     setValue<int>("setBatteryStartThreshold", value);
@@ -590,8 +599,7 @@ int MsiEcHelper::getBatteryEndThreshold() const {
 void MsiEcHelper::setBatteryEndThreshold(int value) const {
 #ifdef Q_OS_WINDOWS
     if (transport) {
-        // Set end threshold via TCP transport
-        Q_UNUSED(value);
+        transport->setBatteryEndThreshold(value); return;
     }
 #endif
     setValue<int>("setBatteryEndThreshold", value);
@@ -610,8 +618,7 @@ bool MsiEcHelper::hasBatteryCapacity() const {
 int MsiEcHelper::getBatteryCapacity() const {
 #ifdef Q_OS_WINDOWS
     if (transport) {
-        // Return placeholder capacity
-        return 78; // 78% placeholder
+        return transport->getBatteryCapacity();
     }
 #endif
     return getValue<int>("getBatteryCapacity", -1);
@@ -630,8 +637,7 @@ bool MsiEcHelper::hasBatteryStatus() const {
 QString MsiEcHelper::getBatteryStatus() const {
 #ifdef Q_OS_WINDOWS
     if (transport) {
-        // Return placeholder status
-        return "discharging";
+        return transport->getBatteryStatus();
     }
 #endif
     return getValue<QString>("getBatteryStatus", "");
@@ -662,8 +668,7 @@ int MsiEcHelper::getKeyboardBacklightBrightness() const {
 void MsiEcHelper::setKeyboardBacklightBrightness(int value) const {
 #ifdef Q_OS_WINDOWS
     if (transport) {
-        // Set brightness via TCP transport (0-3)
-        Q_UNUSED(value);
+        transport->setKeyboardBacklightBrightness(value); return;
     }
 #endif
     setValue<int>("setKeyboardBacklightBrightness", value);
@@ -671,15 +676,12 @@ void MsiEcHelper::setKeyboardBacklightBrightness(int value) const {
 
 ////////////////////////////////
 
+#ifndef Q_OS_WINDOWS
 void MsiEcHelper::printError(QDBusError const &error) const {
-    Q_UNUSED(error);
-#ifdef Q_OS_WINDOWS
-    // No D-Bus errors on Windows TCP transport
-#else
     if (error.isValid())
         fprintf(stderr, "Call failed: %s\n", qPrintable(error.message()));
-#endif
 }
+#endif
 
 // Template implementations
 
@@ -726,11 +728,11 @@ void MsiEcHelper::setValue(QString method, T value) const {
 }
 
 // Explicit template instantiations for types used
-template inline std::optional<bool> MsiEcHelper::getOptionalValue<bool>(QString method) const;
-template inline std::optional<int> MsiEcHelper::getOptionalValue<int>(QString method) const;
-template inline bool MsiEcHelper::getValue<bool>(QString method, bool defaultValue) const;
-template inline int MsiEcHelper::getValue<int>(QString method, int defaultValue) const;
-template inline QString MsiEcHelper::getValue<QString>(QString method, QString defaultValue) const;
-template inline void MsiEcHelper::setValue<bool>(QString method, bool value) const;
-template inline void MsiEcHelper::setValue<int>(QString method, int value) const;
-template inline void MsiEcHelper::setValue<QString>(QString method, QString value) const;
+template std::optional<bool> MsiEcHelper::getOptionalValue<bool>(QString method) const;
+template std::optional<int> MsiEcHelper::getOptionalValue<int>(QString method) const;
+template bool MsiEcHelper::getValue<bool>(QString method, bool defaultValue) const;
+template int MsiEcHelper::getValue<int>(QString method, int defaultValue) const;
+template QString MsiEcHelper::getValue<QString>(QString method, QString defaultValue) const;
+template void MsiEcHelper::setValue<bool>(QString method, bool value) const;
+template void MsiEcHelper::setValue<int>(QString method, int value) const;
+template void MsiEcHelper::setValue<QString>(QString method, QString value) const;

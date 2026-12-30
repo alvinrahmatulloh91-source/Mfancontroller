@@ -33,5 +33,7 @@
 
 *.user
 /build/
+/build-win/
+/dist/
 /scripts/*.tar.gz
 /scripts/MControlCenter-*-bin/

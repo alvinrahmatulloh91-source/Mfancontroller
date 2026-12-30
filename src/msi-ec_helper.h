@@ -21,12 +21,23 @@
 
 #include "operate.h"
 #include <QtCore/QObject>
+#ifndef Q_OS_WINDOWS
 #include <QtDBus/QDBusInterface>
+#endif
+
+#ifdef Q_OS_WINDOWS
+class MsiEcWindowsTransport;
+// Q_NOREPLY normally comes from QtDBus headers, unavailable on Windows.
+#ifndef Q_NOREPLY
+#define Q_NOREPLY
+#endif
+#endif
 
 class MsiEcHelper : public QObject {
     Q_OBJECT
 public:
     MsiEcHelper();
+    ~MsiEcHelper() override;
 
     [[nodiscard]] bool isMsiEcModuleLoaded();
 
@@ -114,11 +125,12 @@ public:
     Q_NOREPLY void setKeyboardBacklightBrightness(int value) const;
 
 private:
-    QDBusInterface *iface;
 #ifdef Q_OS_WINDOWS
-    MsiEcWindowsTransport *transport;
-#endif
+    MsiEcWindowsTransport *transport = nullptr;
+#else
+    QDBusInterface *iface = nullptr;
     void printError(QDBusError const &error) const;
+#endif
 
     template <typename T>
     [[nodiscard]] std::optional<T> getOptionalValue(QString method) const;

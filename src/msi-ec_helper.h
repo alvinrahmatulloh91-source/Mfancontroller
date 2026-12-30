@@ -115,6 +115,9 @@ public:
 
 private:
     QDBusInterface *iface;
+#ifdef Q_OS_WINDOWS
+    MsiEcWindowsTransport *transport;
+#endif
     void printError(QDBusError const &error) const;
 
     template <typename T>
